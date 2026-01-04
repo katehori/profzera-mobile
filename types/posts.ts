@@ -2,20 +2,19 @@ export interface Post {
   id: number;
   userId: number;
   title: string;
-  body: string;
-  createdAt?: string;
+  content: string;
 }
 
 export interface CreatePostData {
   title: string;
-  body: string;
+  content: string;
   userId: number;
 }
 
 export interface UpdatePostData {
   id: number;
   title?: string;
-  body?: string;
+  content?: string;
 }
 
 export interface PostsState {

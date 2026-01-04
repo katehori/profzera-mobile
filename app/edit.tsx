@@ -22,7 +22,7 @@ export default function EditPostScreen() {
   
   const { posts, loading } = useSelector((state: RootState) => state.posts);
   const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
+  const [content, setContent] = useState('');
   const [snackbarVisible, setSnackbarVisible] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
 
@@ -31,12 +31,12 @@ export default function EditPostScreen() {
     const post = posts.find(p => p.id.toString() === postId);
     if (post) {
       setTitle(post.title);
-      setBody(post.body);
+      setContent(post.content);
     }
   }, [postId, posts]);
 
   const handleSubmit = async () => {
-    if (!title.trim() || !body.trim()) {
+    if (!title.trim() || !content.trim()) {
       setSnackbarMessage('Preencha todos os campos obrigatórios.');
       setSnackbarVisible(true);
       return;
@@ -46,7 +46,7 @@ export default function EditPostScreen() {
       await dispatch(updatePost({
         id: parseInt(postId || '0'),
         title,
-        body,
+        content,
       })).unwrap();
 
       setSnackbarMessage('Publicação atualizada com sucesso!');
@@ -87,7 +87,7 @@ export default function EditPostScreen() {
     );
   };
 
-  const isFormValid = title.length > 0 && body.length > 0;
+  const isFormValid = title.length > 0 && content.length > 0;
 
   if (loading) {
     return (
@@ -127,16 +127,16 @@ export default function EditPostScreen() {
 
         <TextInput
           label="Conteúdo *"
-          value={body}
-          onChangeText={setBody}
+          value={content}
+          onChangeText={setContent}
           style={[styles.input, styles.textArea]}
           mode="outlined"
           multiline
           numberOfLines={8}
-          error={body.length === 0}
+          error={content.length === 0}
           disabled={loading}
         />
-        <HelperText type="error" visible={body.length === 0}>
+        <HelperText type="error" visible={content.length === 0}>
           Conteúdo é obrigatório
         </HelperText>
 

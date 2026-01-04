@@ -22,10 +22,7 @@ export const fetchPosts = createAsyncThunk(
       
       // Para dados mockados:
       await new Promise(resolve => setTimeout(resolve, 800));
-      return mockPosts.map(post => ({
-        ...post,
-        createdAt: new Date().toISOString(),
-      }));
+      return mockPosts;
     } catch {
       return rejectWithValue('Falha ao carregar as publicações.');
     }
@@ -48,8 +45,7 @@ export const createPost = createAsyncThunk(
         id: generateId(),
         userId: postData.userId,
         title: postData.title,
-        body: postData.body,
-        createdAt: new Date().toISOString(),
+        content: postData.content,
       };
       
       return newPost;
@@ -74,9 +70,8 @@ export const updatePost = createAsyncThunk(
       return {
         id: postData.id,
         title: postData.title,
-        body: postData.body,
-        userId: 1, // Mock
-        createdAt: new Date().toISOString(),
+        content: postData.content,
+        userId: 1,
       };
     } catch {
       return rejectWithValue('Falha ao atualizar publicação.');

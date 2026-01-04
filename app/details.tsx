@@ -27,13 +27,13 @@ export default function PostDetailScreen() {
   const mockPost = {
     id: postIdNumber,
     title: `Título da Publicação ${postIdNumber}`,
-    body: `Esta é a descrição completa da publicação ${postIdNumber}. Aqui você pode ver todos os detalhes do conteúdo. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.`,
+    content: `Esta é a descrição completa da publicação ${postIdNumber}. Aqui você pode ver todos os detalhes do conteúdo. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.`,
     author: `Autor ${(postIdNumber % 5) + 1}`,
   };
 
   const handleEdit = () => {
     router.push({
-      pathname: '/edit-post',
+      pathname: '/edit',
       params: { postId: postId.toString() }
     });
   };
@@ -115,8 +115,8 @@ export default function PostDetailScreen() {
 
             <Divider style={styles.divider} />
 
-            <Text style={styles.body}>
-              {mockPost.body}
+            <Text style={styles.content}>
+              {mockPost.content}
             </Text>
           </Card.Content>
         </Card>
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   divider: {
     marginVertical: 16,
   },
-  body: {
+  content: {
     fontSize: 16,
     lineHeight: 24,
     color: '#333',

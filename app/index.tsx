@@ -14,6 +14,7 @@ import {
   Card,
   Divider,
   FAB,
+  IconButton,
   Menu,
   Paragraph,
   Snackbar,
@@ -60,17 +61,6 @@ export default function PostsScreen() {
       10: 'Clementina DuBuque',
     };
     return authors[userId] || `Autor ${userId}`;
-  };
-
-  const formatDate = (dateString?: string): string => {
-    if (!dateString) return 'Data não disponível';
-    
-    const date = new Date(dateString);
-    return date.toLocaleDateString('pt-BR', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
   };
 
   const handlePostPress = (postId: number) => {
@@ -135,12 +125,6 @@ export default function PostsScreen() {
     );
   };
 
-  const handleLikePost = (postId: number) => {
-    console.log('Curtir post:', postId);
-    setSnackbarMessage('Publicação curtida!');
-    setSnackbarVisible(true);
-  };
-
   const renderPostItem = ({ item }: { item: Post }) => (
     <Card style={styles.card} mode="elevated">
       <Card.Content>
@@ -149,26 +133,18 @@ export default function PostsScreen() {
             <Title style={styles.title} numberOfLines={2}>
               {item.title}
             </Title>
-            {item.createdAt && (
-              <Text style={styles.date}>
-                {formatDate(item.createdAt)}
-              </Text>
-            )}
           </View>
           
           <Menu
             visible={menuVisible === item.id}
             onDismiss={handleMenuClose}
             anchor={
-              <Button 
+              <IconButton 
                 icon="dots-vertical" 
-                mode="text" 
+                size={24}
                 onPress={() => handleMenuOpen(item.id)}
                 style={styles.menuButton}
-                compact
-              >
-                {/* Texto vazio para evitar espaçamento */}
-              </Button>
+              />
             }
             style={styles.menu}
           >
@@ -192,7 +168,7 @@ export default function PostsScreen() {
         </Paragraph>
         
         <Paragraph style={styles.description} numberOfLines={3}>
-          {item.body}
+          {item.content}
         </Paragraph>
       </Card.Content>
       
@@ -219,7 +195,7 @@ export default function PostsScreen() {
         
         <Button 
           mode="text" 
-          onPress={() => handleLikePost(item.id)}
+          onPress={() => handleDeletePost(item.id)}
           style={styles.actionButton}
           icon="delete-outline"
           labelStyle={styles.buttonLabel}
@@ -295,10 +271,6 @@ export default function PostsScreen() {
           icon="magnify" 
           onPress={handleSearch} 
           animated={false}
-        />
-        <Appbar.Action 
-          icon="account-school" 
-          onPress={() => router.push('/students')}
         />
       </Appbar.Header>
 

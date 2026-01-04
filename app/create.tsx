@@ -34,7 +34,7 @@ export default function CreatePostScreen() {
     try {
       await dispatch(createPost({
         title,
-        body: description,
+        content: description,
         userId: 1, // Mock user ID
       })).unwrap();
 
