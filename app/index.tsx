@@ -2,11 +2,11 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   RefreshControl,
   StyleSheet,
-  View,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import {
   Appbar,
@@ -16,26 +16,43 @@ import {
   FAB,
   IconButton,
   Menu,
+  Modal,
   Paragraph,
+  Searchbar,
   Snackbar,
   Text,
   Title,
 } from 'react-native-paper';
 import { useDispatch, useSelector } from 'react-redux';
 
-import { deletePost, fetchPosts } from '../store/slices/postsSlice';
+import { clearSearch, deletePost, fetchPosts, searchPosts, setSearchTerm } from '../store/slices/postsSlice';
 import { AppDispatch, RootState } from '../store/store';
 import { Post } from '../types/posts';
 
 export default function PostsScreen() {
   const dispatch = useDispatch<AppDispatch>();
   const router = useRouter();
-  const { posts, loading, error } = useSelector((state: RootState) => state.posts);
+  
+  const { 
+    posts, 
+    loading, 
+    error,
+    searchResults,
+    isSearching
+  } = useSelector((state: RootState) => state.posts);
   
   const [menuVisible, setMenuVisible] = useState<number | null>(null);
   const [snackbarVisible, setSnackbarVisible] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [localSearchTerm, setLocalSearchTerm] = useState('');
+  const [showSearch, setShowSearch] = useState(false);
+  const [isSearchSubmitted, setIsSearchSubmitted] = useState(false);
+  const [isDeleting, setIsDeleting] = useState<number | null>(null);
+  
+  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [postToDelete, setPostToDelete] = useState<number | null>(null);
+  const [postTitleToDelete, setPostTitleToDelete] = useState<string>('');
 
   useEffect(() => {
     loadPosts();
@@ -43,24 +60,54 @@ export default function PostsScreen() {
 
   const loadPosts = async () => {
     setRefreshing(true);
-    await dispatch(fetchPosts());
-    setRefreshing(false);
+    try {
+      await dispatch(fetchPosts()).unwrap();
+      if (isSearchSubmitted) {
+        setIsSearchSubmitted(false);
+        dispatch(clearSearch());
+      }
+    } catch {
+      setSnackbarMessage('Erro ao carregar publicações');
+      setSnackbarVisible(true);
+    } finally {
+      setRefreshing(false);
+    }
   };
 
-  const getAuthorName = (userId: number): string => {
-    const authors: { [key: number]: string } = {
-      1: 'Leanne Graham',
-      2: 'Ervin Howell',
-      3: 'Clementine Bauch',
-      4: 'Patricia Lebsack',
-      5: 'Chelsey Dietrich',
-      6: 'Mrs. Dennis Schulist',
-      7: 'Kurtis Weissnat',
-      8: 'Nicholas Runolfsdottir V',
-      9: 'Glenna Reichert',
-      10: 'Clementina DuBuque',
-    };
-    return authors[userId] || `Autor ${userId}`;
+  const handleSearchChange = (text: string) => {
+    setLocalSearchTerm(text);
+  };
+
+  const handleSearchSubmit = async () => {
+    const term = localSearchTerm.trim();
+    if (term) {
+      setIsSearchSubmitted(true);
+      dispatch(setSearchTerm(term));
+      try {
+        await dispatch(searchPosts(term)).unwrap();
+      } catch {
+        setSnackbarMessage('Erro ao buscar publicações');
+        setSnackbarVisible(true);
+        setIsSearchSubmitted(false);
+        dispatch(clearSearch());
+      }
+    } else {
+      handleClearSearch();
+    }
+  };
+
+  const handleClearSearch = () => {
+    setLocalSearchTerm('');
+    setIsSearchSubmitted(false);
+    dispatch(clearSearch());
+    dispatch(fetchPosts());
+  };
+
+  const toggleSearch = () => {
+    if (showSearch) {
+      handleClearSearch();
+    }
+    setShowSearch(!showSearch);
   };
 
   const handlePostPress = (postId: number) => {
@@ -74,13 +121,7 @@ export default function PostsScreen() {
     router.push('/create');
   };
 
-  const handleSearch = () => {
-    console.log('Abrir busca');
-    setSnackbarMessage('Funcionalidade de busca em desenvolvimento');
-    setSnackbarVisible(true);
-  };
-
-  const handleMenuOpen = (postId: number, event?: any) => {
+  const handleMenuOpen = (postId: number) => {
     setMenuVisible(postId);
   };
 
@@ -90,40 +131,67 @@ export default function PostsScreen() {
 
   const handleEditPost = (postId: number) => {
     handleMenuClose();
+    const postToEdit = posts.find(p => p.id === postId) || (isSearchSubmitted ? searchResults.find(p => p.id === postId) : null);
     router.push({
       pathname: '/edit',
-      params: { postId: postId.toString() }
+      params: { 
+        postId: postId.toString(),
+        postTitle: postToEdit?.title || '',
+        postContent: postToEdit?.content || '',
+        postAuthor: postToEdit?.username || ''
+      }
     });
   };
 
-  const handleDeletePost = async (postId: number) => {
-    handleMenuClose();
+  const showDeleteConfirmation = (postId: number) => {
+    const post = posts.find(p => p.id === postId) || 
+                (isSearchSubmitted ? searchResults.find(p => p.id === postId) : null);
     
-    Alert.alert(
-      'Excluir Publicação',
-      'Tem certeza que deseja excluir esta publicação? Esta ação não pode ser desfeita.',
-      [
-        {
-          text: 'Cancelar',
-          style: 'cancel',
-        },
-        {
-          text: 'Excluir',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await dispatch(deletePost(postId)).unwrap();
-              setSnackbarMessage('Publicação excluída com sucesso!');
-              setSnackbarVisible(true);
-            } catch {
-              setSnackbarMessage('Erro ao excluir publicação. Tente novamente.');
-              setSnackbarVisible(true);
-            }
-          },
-        },
-      ]
-    );
+    setPostToDelete(postId);
+    setPostTitleToDelete(post?.title || 'esta publicação');
+    setDeleteModalVisible(true);
+    handleMenuClose();
   };
+
+  const confirmDelete = async () => {
+    if (!postToDelete) return;
+    
+    setIsDeleting(postToDelete);
+    try {
+      console.log('Iniciando exclusão do post ID:', postToDelete);
+      
+      const result = await dispatch(deletePost(postToDelete)).unwrap();
+      console.log('Resultado da exclusão:', result);
+      
+      setSnackbarMessage('Publicação excluída com sucesso!');
+      setSnackbarVisible(true);
+      
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      if (isSearchSubmitted && localSearchTerm.trim()) {
+        console.log('Recarregando busca após exclusão');
+        await dispatch(searchPosts(localSearchTerm.trim()));
+      }
+      else {
+        console.log('Recarregando lista completa após exclusão');
+        await dispatch(fetchPosts());
+      }
+      
+    } catch (error: any) {
+      console.error('Erro ao excluir publicação:', error);
+      
+      setSnackbarMessage(error.message || 'Erro ao excluir publicação. Tente novamente.');
+      setSnackbarVisible(true);
+    } finally {
+      setIsDeleting(null);
+      setDeleteModalVisible(false);
+      setPostToDelete(null);
+      setPostTitleToDelete('');
+    }
+  };
+
+  const displayData = isSearchSubmitted ? searchResults : posts;
+  const displayLoading = isSearchSubmitted ? (isSearching || loading) : loading;
 
   const renderPostItem = ({ item }: { item: Post }) => (
     <Card style={styles.card} mode="elevated">
@@ -133,6 +201,12 @@ export default function PostsScreen() {
             <Title style={styles.title} numberOfLines={2}>
               {item.title}
             </Title>
+            {isDeleting === item.id && (
+              <View style={styles.deletingOverlay}>
+                <ActivityIndicator size="small" color="#d32f2f" />
+                <Text style={styles.deletingText}>Excluindo...</Text>
+              </View>
+            )}
           </View>
           
           <Menu
@@ -144,6 +218,7 @@ export default function PostsScreen() {
                 size={24}
                 onPress={() => handleMenuOpen(item.id)}
                 style={styles.menuButton}
+                disabled={isDeleting === item.id}
               />
             }
             style={styles.menu}
@@ -152,19 +227,21 @@ export default function PostsScreen() {
               leadingIcon="pencil-outline" 
               onPress={() => handleEditPost(item.id)}
               title="Editar"
+              disabled={isDeleting === item.id}
             />
             <Divider />
             <Menu.Item 
               leadingIcon="delete-outline" 
-              onPress={() => handleDeletePost(item.id)}
+              onPress={() => showDeleteConfirmation(item.id)}
               title="Excluir"
               titleStyle={styles.deleteMenuItem}
+              disabled={isDeleting === item.id}
             />
           </Menu>
         </View>
         
         <Paragraph style={styles.author}>
-          {getAuthorName(item.userId)}
+          {item.username || 'Autor desconhecido'}
         </Paragraph>
         
         <Paragraph style={styles.description} numberOfLines={3}>
@@ -172,13 +249,14 @@ export default function PostsScreen() {
         </Paragraph>
       </Card.Content>
       
-      <Card.Actions style={styles.cardActions}>
+       <Card.Actions style={styles.cardActions}>
         <Button 
           mode="contained-tonal" 
           onPress={() => handlePostPress(item.id)}
           style={styles.actionButton}
           icon="eye-outline"
           labelStyle={styles.buttonLabel}
+          disabled={isDeleting === item.id}
         >
           Detalhes
         </Button>
@@ -189,60 +267,149 @@ export default function PostsScreen() {
           style={styles.actionButton}
           icon="pencil-outline"
           labelStyle={styles.buttonLabel}
+          disabled={isDeleting === item.id}
         >
           Editar
         </Button>
         
         <Button 
           mode="text" 
-          onPress={() => handleDeletePost(item.id)}
+          onPress={() => showDeleteConfirmation(item.id)}
           style={styles.actionButton}
-          icon="delete-outline"
+          icon={isDeleting === item.id ? "progress-clock" : "delete-outline"}
           labelStyle={styles.buttonLabel}
           textColor="#d32f2f"
+          loading={isDeleting === item.id}
+          disabled={isDeleting === item.id}
         >
-          Excluir
+          {isDeleting === item.id ? 'Excluindo...' : 'Excluir'}
         </Button>
       </Card.Actions>
     </Card>
   );
 
+  const renderSearchHeader = () => (
+    <View style={styles.searchContainer}>
+      <Searchbar
+        placeholder="Digite para buscar..."
+        onChangeText={handleSearchChange}
+        value={localSearchTerm}
+        onSubmitEditing={handleSearchSubmit}
+        onIconPress={handleSearchSubmit}
+        onClearIconPress={handleClearSearch}
+        style={styles.searchBar}
+        inputStyle={styles.searchInput}
+        iconColor="#38b6ff"
+        icon={localSearchTerm ? "magnify" : "magnify"}
+        autoFocus={true}
+      />
+      <TouchableOpacity onPress={toggleSearch} style={styles.cancelSearchButton}>
+        <Text style={styles.cancelSearchText}>Cancelar</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
   const renderFooter = () => {
-    if (!loading) return null;
+    if (!displayLoading) return null;
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color="#38b6ff" />
-        <Text style={styles.loadingText}>Carregando publicações...</Text>
+        <Text style={styles.loadingText}>
+          {isSearchSubmitted ? 'Buscando...' : 'Carregando publicações...'}
+        </Text>
       </View>
     );
   };
 
   const renderEmptyList = () => {
-    if (loading) return null;
+    if (displayLoading) return null;
+    
+    if (isSearchSubmitted && !displayData.length && localSearchTerm) {
+      return (
+        <View style={styles.emptyContainer}>
+          <IconButton 
+            icon="magnify-close" 
+            size={64} 
+            iconColor="#ccc" 
+            style={styles.emptyIcon}
+          />
+          <Text style={styles.emptyTitle}>
+            Nenhum resultado encontrado
+          </Text>
+          <Text style={styles.emptyText}>
+            Não foram encontradas publicações para {localSearchTerm}
+          </Text>
+          <Button 
+            mode="outlined" 
+            onPress={handleClearSearch}
+            icon="close-circle-outline"
+          >
+            Limpar Busca
+          </Button>
+        </View>
+      );
+    }
+    
+    if (!isSearchSubmitted && !displayData.length) {
+      return (
+        <View style={styles.emptyContainer}>
+          <IconButton 
+            icon="post-outline" 
+            size={64} 
+            iconColor="#ccc" 
+            style={styles.emptyIcon}
+          />
+          <Text style={styles.emptyTitle}>Nenhuma publicação</Text>
+          <Text style={styles.emptyText}>
+            Você ainda não tem publicações.{'\n'}
+            Clique no botão + para criar uma nova.
+          </Text>
+          <Button 
+            mode="contained" 
+            onPress={handleAddPost}
+            icon="plus"
+          >
+            Criar Primeira Publicação
+          </Button>
+        </View>
+      );
+    }
+    
+    return null;
+  };
+
+  const renderHeader = () => {
+    if (showSearch) {
+      return renderSearchHeader();
+    }
+    
     return (
-      <View style={styles.emptyContainer}>
-        <Text style={styles.emptyTitle}>Nenhuma publicação</Text>
-        <Text style={styles.emptyText}>
-          Você ainda não tem publicações.{'\n'}
-          Clique no botão + para criar uma nova.
+      <View style={styles.headerContainer}>
+        <Text style={styles.headerTitle}>
+          {isSearchSubmitted 
+            ? `Resultados para "${localSearchTerm}": ${displayData.length} publicação${displayData.length !== 1 ? 's' : ''}`
+            : `Publicações (${displayData.length})`
+          }
         </Text>
-        <Button 
-          mode="contained" 
-          onPress={handleAddPost}
-          style={styles.emptyButton}
-          icon="plus"
-        >
-          Criar Primeira Publicação
-        </Button>
+        {isSearchSubmitted && (
+          <TouchableOpacity onPress={handleClearSearch} style={styles.clearAllSearch}>
+            <Text style={styles.clearAllSearchText}>Limpar busca</Text>
+          </TouchableOpacity>
+        )}
       </View>
     );
   };
 
-  if (error && posts.length === 0) {
+  if (error && posts.length === 0 && !isSearchSubmitted) {
     return (
       <View style={styles.container}>
         <Appbar.Header>
           <Appbar.Content title="Publicações" />
+          <Appbar.Action 
+            icon="magnify" 
+            onPress={toggleSearch} 
+            animated={false}
+          />
         </Appbar.Header>
         <View style={styles.errorContainer}>
           <Text style={styles.errorTitle}>Ops! Algo deu errado</Text>
@@ -250,7 +417,6 @@ export default function PostsScreen() {
           <Button 
             mode="contained" 
             onPress={loadPosts} 
-            style={styles.retryButton}
             icon="refresh"
           >
             Tentar novamente
@@ -263,22 +429,44 @@ export default function PostsScreen() {
   return (
     <View style={styles.container}>
       <Appbar.Header>
-        <Appbar.Content 
-          title="Publicações" 
-          subtitle={posts.length > 0 ? `${posts.length} publicações` : 'Nenhuma publicação'}
-        />
-        <Appbar.Action 
-          icon="magnify" 
-          onPress={handleSearch} 
-          animated={false}
-        />
+        {showSearch ? (
+          <>
+            <Appbar.Action 
+              icon="arrow-left" 
+              onPress={toggleSearch} 
+              animated={false}
+            />
+            <Appbar.Content 
+              title="Buscar" 
+            />
+          </>
+        ) : (
+          <>
+            <Appbar.Content 
+              title="Publicações" 
+              subtitle={!isSearchSubmitted ? `${posts.length} publicações` : 'Buscando...'}
+            />
+            <Appbar.Action 
+              icon="magnify" 
+              onPress={toggleSearch} 
+              animated={false}
+            />
+            <Appbar.Action 
+              icon="refresh" 
+              onPress={loadPosts} 
+              animated={false}
+              disabled={refreshing || loading}
+            />
+          </>
+        )}
       </Appbar.Header>
 
       <FlatList
-        data={posts}
+        data={displayData}
         renderItem={renderPostItem}
         keyExtractor={(item) => item.id.toString()}
-        contentContainerStyle={posts.length === 0 ? styles.emptyListContent : styles.listContent}
+        contentContainerStyle={displayData.length === 0 ? styles.emptyListContent : styles.listContent}
+        ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmptyList}
         ListFooterComponent={renderFooter}
         refreshControl={
@@ -291,7 +479,56 @@ export default function PostsScreen() {
           />
         }
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       />
+
+      <Modal
+        visible={deleteModalVisible}
+        onDismiss={() => setDeleteModalVisible(false)}
+        contentContainerStyle={styles.modalContainer}
+        dismissable={!isDeleting}
+      >
+        <View style={styles.modalContent}>
+          <IconButton 
+            icon="alert-circle-outline" 
+            size={48} 
+            iconColor="#d32f2f"
+            style={styles.modalIcon}
+          />
+          <Title style={styles.modalTitle}>Excluir Publicação</Title>
+          <Paragraph style={styles.modalText}>
+            Tem certeza que deseja excluir a publicação {postTitleToDelete}?
+            Esta ação não pode ser desfeita.
+          </Paragraph>
+          
+          {isDeleting ? (
+            <View style={styles.deletingModalContainer}>
+              <ActivityIndicator size="large" color="#d32f2f" />
+              <Text style={styles.deletingModalText}>Excluindo publicação...</Text>
+            </View>
+          ) : (
+            <View style={styles.modalButtons}>
+              <Button
+                mode="text"
+                onPress={() => setDeleteModalVisible(false)}
+                style={styles.modalButton}
+                contentStyle={styles.modalButtonContent}
+              >
+                Cancelar
+              </Button>
+              <Button
+                mode="contained"
+                onPress={confirmDelete}
+                style={[styles.modalButton, styles.deleteButton]}
+                contentStyle={styles.modalButtonContent}
+                textColor="#fff"
+              >
+                Excluir
+              </Button>
+            </View>
+          )}
+        </View>
+      </Modal>
 
       <FAB
         style={styles.fab}
@@ -325,17 +562,68 @@ const styles = StyleSheet.create({
     backgroundColor: '#f5f5f5',
   },
   listContent: {
-    padding: 16,
+    paddingHorizontal: 16,
     paddingBottom: 32,
   },
   emptyListContent: {
     flexGrow: 1,
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    backgroundColor: '#f5f5f5',
+  },
+  searchBar: {
+    flex: 1,
+    elevation: 0,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+  },
+  searchInput: {
+    fontSize: 14,
+  },
+  cancelSearchButton: {
+    marginLeft: 12,
+    padding: 8,
+  },
+  cancelSearchText: {
+    color: '#38b6ff',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  headerContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginVertical: 16,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+  },
+  headerTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    flex: 1,
+  },
+  clearAllSearch: {
+    padding: 8,
+    marginLeft: 8,
+  },
+  clearAllSearchText: {
+    color: '#38b6ff',
+    fontSize: 14,
+    fontWeight: '500',
   },
   card: {
     marginBottom: 16,
     elevation: 2,
     borderRadius: 12,
     backgroundColor: '#fff',
+    marginHorizontal: 16,
+    marginTop: 8,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -353,11 +641,6 @@ const styles = StyleSheet.create({
     color: '#1a1a1a',
     lineHeight: 24,
   },
-  date: {
-    fontSize: 12,
-    color: '#888',
-    marginTop: 4,
-  },
   menuButton: {
     margin: -8,
     paddingHorizontal: 4,
@@ -367,6 +650,24 @@ const styles = StyleSheet.create({
   },
   deleteMenuItem: {
     color: '#d32f2f',
+  },
+  deletingOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 8,
+    flexDirection: 'row',
+  },
+  deletingText: {
+    marginLeft: 8,
+    color: '#d32f2f',
+    fontSize: 14,
+    fontWeight: '600',
   },
   author: {
     fontSize: 14,
@@ -405,12 +706,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: 32,
+    marginTop: 32,
+  },
+  emptyIcon: {
+    marginBottom: 16,
   },
   emptyTitle: {
     fontSize: 20,
     fontWeight: 'bold',
     color: '#333',
     marginBottom: 8,
+    textAlign: 'center',
   },
   emptyText: {
     fontSize: 14,
@@ -418,9 +724,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 24,
-  },
-  emptyButton: {
-    borderRadius: 8,
   },
   errorContainer: {
     flex: 1,
@@ -441,24 +744,80 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginBottom: 24,
   },
-  retryButton: {
-    borderRadius: 8,
-  },
   fab: {
     position: 'absolute',
     margin: 20,
     right: 0,
     bottom: 0,
     backgroundColor: '#38b6ff',
-    borderRadius: 28,
     elevation: 6,
   },
   snackbar: {
     backgroundColor: '#323232',
-    borderRadius: 8,
     margin: 16,
   },
   snackbarWrapper: {
-    bottom: 80, // Para não sobrepor o FAB
+    bottom: 80,
+  },
+  modalContainer: {
+    backgroundColor: 'white',
+    margin: 20,
+    borderRadius: 16,
+    padding: 0,
+    overflow: 'hidden',
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+  },
+  modalContent: {
+    padding: 24,
+    alignItems: 'center',
+  },
+  modalIcon: {
+    marginBottom: 8,
+    marginTop: -8,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    marginBottom: 16,
+    color: '#d32f2f',
+    textAlign: 'center',
+  },
+  modalText: {
+    fontSize: 16,
+    textAlign: 'center',
+    marginBottom: 32,
+    lineHeight: 24,
+    color: '#333',
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+    marginTop: 8,
+  },
+  modalButton: {
+    flex: 1,
+    marginHorizontal: 8,
+    height: 48,
+  },
+  modalButtonContent: {
+    height: 48,
+  },
+  deleteButton: {
+    backgroundColor: '#d32f2f',
+  },
+  deletingModalContainer: {
+    alignItems: 'center',
+    paddingVertical: 16,
+  },
+  deletingModalText: {
+    marginTop: 12,
+    color: '#d32f2f',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });

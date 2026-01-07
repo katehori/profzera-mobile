@@ -1,94 +1,69 @@
 import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { mockPosts } from '../../services/mockPosts';
+import axios from 'axios';
 import { CreatePostData, Post, PostsState, UpdatePostData } from '../../types/posts';
 
 const initialState: PostsState = {
   posts: [],
   loading: false,
   error: null,
+  searchResults: [],
+  isSearching: false,
+  searchTerm: '',
 };
 
-// Gerar ID único para novos posts
-const generateId = () => Math.floor(Math.random() * 10000) + 1000;
-
-// Async thunk para buscar posts
 export const fetchPosts = createAsyncThunk(
   'posts/fetchPosts',
   async (_, { rejectWithValue }) => {
     try {
-      // Para API real:
-      // const response = await axios.get('https://jsonplaceholder.typicode.com/posts');
-      // return response.data;
-      
-      // Para dados mockados:
-      await new Promise(resolve => setTimeout(resolve, 800));
-      return mockPosts;
+      const response = await axios.get('http://localhost:8080/api/posts');
+      return response.data;
     } catch {
       return rejectWithValue('Falha ao carregar as publicações.');
     }
   }
 );
 
-// Async thunk para criar post
+export const searchPosts = createAsyncThunk(
+  'posts/searchPosts',
+  async (searchTerm: string, { rejectWithValue }) => {
+    try {
+      const response = await axios.get(`http://localhost:8080/api/posts/search?term=${encodeURIComponent(searchTerm)}`);
+      return response.data;
+    } catch {
+      return rejectWithValue('Falha ao buscar publicações.');
+    }
+  }
+);
+
 export const createPost = createAsyncThunk(
   'posts/createPost',
   async (postData: CreatePostData, { rejectWithValue }) => {
     try {
-      // Para API real:
-      // const response = await axios.post('https://jsonplaceholder.typicode.com/posts', postData);
-      // return response.data;
-      
-      // Simulação de API
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      const newPost: Post = {
-        id: generateId(),
-        userId: postData.userId,
-        title: postData.title,
-        content: postData.content,
-      };
-      
-      return newPost;
+      const response = await axios.post('http://localhost:8080/api/posts', postData);
+      return response.data;
     } catch {
       return rejectWithValue('Falha ao criar publicação.');
     }
   }
 );
 
-// Async thunk para atualizar post
 export const updatePost = createAsyncThunk(
   'posts/updatePost',
   async (postData: UpdatePostData, { rejectWithValue }) => {
     try {
-      // Para API real:
-      // const response = await axios.put(`https://jsonplaceholder.typicode.com/posts/${postData.id}`, postData);
-      // return response.data;
-      
-      // Simulação de API
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      return {
-        id: postData.id,
-        title: postData.title,
-        content: postData.content,
-        userId: 1,
-      };
+      const response = await axios.put(`http://localhost:8080/api/posts/${postData.id}`, postData);
+      return response.data;
     } catch {
       return rejectWithValue('Falha ao atualizar publicação.');
     }
   }
 );
 
-// Async thunk para excluir post
 export const deletePost = createAsyncThunk(
   'posts/deletePost',
   async (postId: number, { rejectWithValue }) => {
     try {
-      // Para API real:
-      // await axios.delete(`https://jsonplaceholder.typicode.com/posts/${postId}`);
-      
-      // Simulação de API
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await axios.delete(`http://localhost:8080/api/posts/${postId}`);
       
       return postId;
     } catch {
@@ -104,6 +79,17 @@ const postsSlice = createSlice({
     clearError: (state) => {
       state.error = null;
     },
+    clearSearch: (state) => {
+      state.searchResults = [];
+      state.isSearching = false;
+      state.searchTerm = '';
+    },
+    setSearchTerm: (state, action: PayloadAction<string>) => {
+      state.searchTerm = action.payload;
+      if (!action.payload.trim()) {
+        state.isSearching = false;
+      }
+    },
   },
   extraReducers: (builder) => {
     // Fetch Posts
@@ -115,12 +101,27 @@ const postsSlice = createSlice({
       .addCase(fetchPosts.fulfilled, (state, action: PayloadAction<Post[]>) => {
         state.loading = false;
         state.posts = action.payload;
+        state.searchResults = [];
+        state.isSearching = false;
       })
       .addCase(fetchPosts.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
-        // Fallback para dados mockados
-        state.posts = mockPosts;
+      });
+
+    // Search Posts
+    builder
+      .addCase(searchPosts.pending, (state) => {
+        state.isSearching = true;
+        state.error = null;
+      })
+      .addCase(searchPosts.fulfilled, (state, action: PayloadAction<Post[]>) => {
+        state.isSearching = false;
+        state.searchResults = action.payload;
+      })
+      .addCase(searchPosts.rejected, (state, action) => {
+        state.isSearching = false;
+        state.error = action.payload as string;
       });
 
     // Create Post
@@ -129,7 +130,7 @@ const postsSlice = createSlice({
         state.error = null;
       })
       .addCase(createPost.fulfilled, (state, action: PayloadAction<Post>) => {
-        state.posts.unshift(action.payload); // Adiciona no início
+        state.posts.unshift(action.payload);
       })
       .addCase(createPost.rejected, (state, action) => {
         state.error = action.payload as string;
@@ -145,6 +146,11 @@ const postsSlice = createSlice({
         if (index !== -1) {
           state.posts[index] = { ...state.posts[index], ...action.payload };
         }
+        // Atualizar também nos resultados de busca se estiver presente
+        const searchIndex = state.searchResults.findIndex(post => post.id === action.payload.id);
+        if (searchIndex !== -1) {
+          state.searchResults[searchIndex] = { ...state.searchResults[searchIndex], ...action.payload };
+        }
       })
       .addCase(updatePost.rejected, (state, action) => {
         state.error = action.payload as string;
@@ -156,7 +162,9 @@ const postsSlice = createSlice({
         state.error = null;
       })
       .addCase(deletePost.fulfilled, (state, action: PayloadAction<number>) => {
-        state.posts = state.posts.filter(post => post.id !== action.payload);
+        const postId = action.payload;
+        state.posts = state.posts.filter(post => post.id !== postId);
+        state.searchResults = state.searchResults.filter(post => post.id !== postId);
       })
       .addCase(deletePost.rejected, (state, action) => {
         state.error = action.payload as string;
@@ -164,5 +172,5 @@ const postsSlice = createSlice({
   },
 });
 
-export const { clearError } = postsSlice.actions;
+export const { clearError, clearSearch, setSearchTerm } = postsSlice.actions;
 export default postsSlice.reducer;

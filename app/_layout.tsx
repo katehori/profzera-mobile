@@ -42,14 +42,14 @@ export default function RootLayout() {
           <Stack.Screen 
             name="create" 
             options={{
-              title: 'Nova Publicação',
+              title: 'Nova publicação',
               presentation: 'modal',
             }}
           />
           <Stack.Screen 
             name="edit" 
             options={{
-              title: 'Editar Publicação',
+              title: 'Editar publicação',
               presentation: 'modal',
             }}
           />
