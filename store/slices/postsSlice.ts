@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
 import axios from 'axios';
-import { CreatePostData, Post, PostsState, UpdatePostData } from '../../types/posts';
+import { CreatePostData, Post, PostsState, UpdatePostData } from '@/types/posts';
 
 const initialState: PostsState = {
   posts: [],

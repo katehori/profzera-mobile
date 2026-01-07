@@ -10,8 +10,8 @@ import {
   Title
 } from 'react-native-paper';
 import { useDispatch } from 'react-redux';
-import { createPost } from '../store/slices/postsSlice';
-import { AppDispatch } from '../store/store';
+import { createPost } from '@/store/slices/postsSlice';
+import { AppDispatch } from '@/store/store';
 
 export default function CreatePostScreen() {
   const router = useRouter();

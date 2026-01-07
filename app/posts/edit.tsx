@@ -15,8 +15,8 @@ import {
 } from 'react-native-paper';
 import { useDispatch, useSelector } from 'react-redux';
 
-import { deletePost, updatePost } from '../store/slices/postsSlice';
-import { AppDispatch, RootState } from '../store/store';
+import { deletePost, updatePost } from '@/store/slices/postsSlice';
+import { AppDispatch, RootState } from '@/store/store';
 
 export default function EditPostScreen() {
   const { postId } = useLocalSearchParams<{ postId: string }>();

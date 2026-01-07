@@ -15,8 +15,8 @@ import {
   Title,
 } from 'react-native-paper';
 import { useDispatch, useSelector } from 'react-redux';
-import { deletePost, fetchPosts } from '../store/slices/postsSlice';
-import { AppDispatch, RootState } from '../store/store';
+import { deletePost, fetchPosts } from '@/store/slices/postsSlice';
+import { AppDispatch, RootState } from '@/store/store';
 
 export default function PostDetailScreen() {
   const { postId } = useLocalSearchParams<{ postId: string }>();
@@ -79,7 +79,7 @@ export default function PostDetailScreen() {
     if (!post) return;
     
     router.push({
-      pathname: '/edit',
+      pathname: 'posts/edit',
       params: { 
         postId: postId.toString(),
         postTitle: post.title,

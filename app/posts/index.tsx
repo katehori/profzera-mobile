@@ -25,9 +25,9 @@ import {
 } from 'react-native-paper';
 import { useDispatch, useSelector } from 'react-redux';
 
-import { clearSearch, deletePost, fetchPosts, searchPosts, setSearchTerm } from '../store/slices/postsSlice';
-import { AppDispatch, RootState } from '../store/store';
-import { Post } from '../types/posts';
+import { clearSearch, deletePost, fetchPosts, searchPosts, setSearchTerm } from '@/store/slices/postsSlice';
+import { AppDispatch, RootState } from '@/store/store';
+import { Post } from '@/types/posts';
 
 export default function PostsScreen() {
   const dispatch = useDispatch<AppDispatch>();
@@ -112,13 +112,13 @@ export default function PostsScreen() {
 
   const handlePostPress = (postId: number) => {
     router.push({
-      pathname: '/details',
+      pathname: 'posts/details',
       params: { postId: postId.toString() }
     });
   };
 
   const handleAddPost = () => {
-    router.push('/create');
+    router.push('posts/create');
   };
 
   const handleMenuOpen = (postId: number) => {
@@ -133,7 +133,7 @@ export default function PostsScreen() {
     handleMenuClose();
     const postToEdit = posts.find(p => p.id === postId) || (isSearchSubmitted ? searchResults.find(p => p.id === postId) : null);
     router.push({
-      pathname: '/edit',
+      pathname: 'posts/edit',
       params: { 
         postId: postId.toString(),
         postTitle: postToEdit?.title || '',

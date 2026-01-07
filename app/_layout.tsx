@@ -2,8 +2,8 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Provider as PaperProvider } from 'react-native-paper';
 import { Provider as ReduxProvider } from 'react-redux';
-import { store } from '../store/store';
-import { theme } from '../theme/theme';
+import { store } from '@/store/store';
+import { theme } from '@/theme/theme';
 
 export default function RootLayout() {
   return (
@@ -26,28 +26,28 @@ export default function RootLayout() {
           }}
         >
           <Stack.Screen 
-            name="index" 
+            name="posts/index"
             options={{
               title: 'Publicações',
               headerShown: true,
             }}
           />
           <Stack.Screen 
-            name="view" 
+            name="posts/details"
             options={{
               title: 'Detalhes',
               presentation: 'modal',
             }}
           />
           <Stack.Screen 
-            name="create" 
+            name="posts/create"
             options={{
               title: 'Nova publicação',
               presentation: 'modal',
             }}
           />
           <Stack.Screen 
-            name="edit" 
+            name="posts/edit"
             options={{
               title: 'Editar publicação',
               presentation: 'modal',
