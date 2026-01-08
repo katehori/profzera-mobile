@@ -28,6 +28,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { clearSearch, deletePost, fetchPosts, searchPosts, setSearchTerm } from '@/store/slices/postsSlice';
 import { AppDispatch, RootState } from '@/store/store';
 import { Post } from '@/types/posts';
+import { useAuth } from "@/context/AuthContext";
 
 export default function PostsScreen() {
   const dispatch = useDispatch<AppDispatch>();
@@ -54,9 +55,13 @@ export default function PostsScreen() {
   const [postToDelete, setPostToDelete] = useState<number | null>(null);
   const [postTitleToDelete, setPostTitleToDelete] = useState<string>('');
 
+  const { isUserLoading, authorizedUser, signOut } = useAuth();
+
   useEffect(() => {
     loadPosts();
   }, []);
+
+
 
   const loadPosts = async () => {
     setRefreshing(true);
@@ -119,6 +124,14 @@ export default function PostsScreen() {
 
   const handleAddPost = () => {
     router.push('posts/create');
+  };
+
+  const handleLogin = () => {
+    router.push('users/login');
+  };
+
+  const handleLogout = async () => {
+    await signOut();
   };
 
   const handleMenuOpen = (postId: number) => {
@@ -428,6 +441,8 @@ export default function PostsScreen() {
 
   return (
     <View style={styles.container}>
+      {isUserLoading ? null :
+        (<>
       <Appbar.Header>
         {showSearch ? (
           <>
@@ -445,6 +460,7 @@ export default function PostsScreen() {
             <Appbar.Content 
               title="Publicações" 
               subtitle={!isSearchSubmitted ? `${posts.length} publicações` : 'Buscando...'}
+              style={{ paddingLeft: 16 }}
             />
             <Appbar.Action 
               icon="magnify" 
@@ -457,6 +473,18 @@ export default function PostsScreen() {
               animated={false}
               disabled={refreshing || loading}
             />
+            {authorizedUser?.userId ?
+              <Appbar.Action
+                icon="logout"
+                animated={false}
+                onPress={handleLogout}
+              /> :
+              <Appbar.Action
+                icon="login"
+                animated={false}
+                onPress={handleLogin}
+              />
+            }
           </>
         )}
       </Appbar.Header>
@@ -551,7 +579,8 @@ export default function PostsScreen() {
         wrapperStyle={styles.snackbarWrapper}
       >
         {snackbarMessage}
-      </Snackbar>
+      </Snackbar></>
+)}
     </View>
   );
 }
