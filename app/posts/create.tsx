@@ -12,13 +12,17 @@ import {
 import { useDispatch } from 'react-redux';
 import { createPost } from '@/store/slices/postsSlice';
 import { AppDispatch } from '@/store/store';
+import { useAuth } from "@/context/AuthContext";
 
 export default function CreatePostScreen() {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
+
+  const { authorizedUser } = useAuth();
+
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [author, setAuthor] = useState('');
+  const [author, setAuthor] = useState(authorizedUser?.username);
   const [loading, setLoading] = useState(false);
   const [snackbarVisible, setSnackbarVisible] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
@@ -35,7 +39,7 @@ export default function CreatePostScreen() {
       await dispatch(createPost({
         title,
         content: description,
-        userId: 1, // Mock user ID
+        userId: authorizedUser?.userId,
       })).unwrap();
 
       setSnackbarMessage('Publicação criada com sucesso!');
@@ -90,9 +94,6 @@ export default function CreatePostScreen() {
           mode="outlined"
           disabled
         />
-        <HelperText type="info">
-          Opcional - o autor padrão será utilizado
-        </HelperText>
 
         <TextInput
           label="Conteúdo *"

@@ -29,6 +29,7 @@ import { clearSearch, deletePost, fetchPosts, searchPosts, setSearchTerm } from 
 import { AppDispatch, RootState } from '@/store/store';
 import { Post } from '@/types/posts';
 import { useAuth } from "@/context/AuthContext";
+import { LoginLogoutButton } from "@/components/LoginLogoutButton";
 
 export default function PostsScreen() {
   const dispatch = useDispatch<AppDispatch>();
@@ -55,7 +56,8 @@ export default function PostsScreen() {
   const [postToDelete, setPostToDelete] = useState<number | null>(null);
   const [postTitleToDelete, setPostTitleToDelete] = useState<string>('');
 
-  const { isUserLoading, authorizedUser, signOut } = useAuth();
+  const { isUserLoading, authorizedUser } = useAuth();
+  const isUserLoggedIn = authorizedUser != null;
 
   useEffect(() => {
     loadPosts();
@@ -126,12 +128,8 @@ export default function PostsScreen() {
     router.push('posts/create');
   };
 
-  const handleLogin = () => {
-    router.push('users/login');
-  };
-
-  const handleLogout = async () => {
-    await signOut();
+  const goToUsersPage = () => {
+    router.push('users');
   };
 
   const handleMenuOpen = (postId: number) => {
@@ -171,28 +169,21 @@ export default function PostsScreen() {
     
     setIsDeleting(postToDelete);
     try {
-      console.log('Iniciando exclusão do post ID:', postToDelete);
-      
-      const result = await dispatch(deletePost(postToDelete)).unwrap();
-      console.log('Resultado da exclusão:', result);
-      
+      await dispatch(deletePost(postToDelete)).unwrap();
+
       setSnackbarMessage('Publicação excluída com sucesso!');
       setSnackbarVisible(true);
       
       await new Promise(resolve => setTimeout(resolve, 500));
       
       if (isSearchSubmitted && localSearchTerm.trim()) {
-        console.log('Recarregando busca após exclusão');
         await dispatch(searchPosts(localSearchTerm.trim()));
       }
       else {
-        console.log('Recarregando lista completa após exclusão');
         await dispatch(fetchPosts());
       }
       
     } catch (error: any) {
-      console.error('Erro ao excluir publicação:', error);
-      
       setSnackbarMessage(error.message || 'Erro ao excluir publicação. Tente novamente.');
       setSnackbarVisible(true);
     } finally {
@@ -374,16 +365,17 @@ export default function PostsScreen() {
           />
           <Text style={styles.emptyTitle}>Nenhuma publicação</Text>
           <Text style={styles.emptyText}>
-            Você ainda não tem publicações.{'\n'}
-            Clique no botão + para criar uma nova.
+            Você ainda não tem publicações.
           </Text>
-          <Button 
-            mode="contained" 
-            onPress={handleAddPost}
-            icon="plus"
-          >
-            Criar Primeira Publicação
-          </Button>
+          {isUserLoggedIn &&
+            <Button
+              mode="contained"
+              onPress={handleAddPost}
+              icon="plus"
+            >
+              Criar Primeira Publicação
+            </Button>
+          }
         </View>
       );
     }
@@ -404,6 +396,15 @@ export default function PostsScreen() {
             : `Publicações (${displayData.length})`
           }
         </Text>
+        {isUserLoggedIn &&
+          <Button
+            mode="contained"
+            onPress={handleAddPost}
+            icon="plus"
+          >
+            Adicionar
+          </Button>
+        }
         {isSearchSubmitted && (
           <TouchableOpacity onPress={handleClearSearch} style={styles.clearAllSearch}>
             <Text style={styles.clearAllSearchText}>Limpar busca</Text>
@@ -473,18 +474,7 @@ export default function PostsScreen() {
               animated={false}
               disabled={refreshing || loading}
             />
-            {authorizedUser?.userId ?
-              <Appbar.Action
-                icon="logout"
-                animated={false}
-                onPress={handleLogout}
-              /> :
-              <Appbar.Action
-                icon="login"
-                animated={false}
-                onPress={handleLogin}
-              />
-            }
+            <LoginLogoutButton/>
           </>
         )}
       </Appbar.Header>
@@ -560,8 +550,8 @@ export default function PostsScreen() {
 
       <FAB
         style={styles.fab}
-        icon="plus"
-        onPress={handleAddPost}
+        icon="account-cog"
+        onPress={goToUsersPage}
         color="white"
         animated
         size="medium"

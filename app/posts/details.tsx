@@ -96,8 +96,6 @@ export default function PostDetailScreen() {
   const confirmDelete = async () => {
     setIsDeleting(true);
     try {
-      console.log('Iniciando exclusão do post ID:', postIdNumber);
-      
       await dispatch(deletePost(postIdNumber)).unwrap();
       
       setSnackbarMessage('Publicação excluída com sucesso!');
@@ -106,8 +104,6 @@ export default function PostDetailScreen() {
       router.back();
       
     } catch (error: any) {
-      console.error('Erro ao excluir publicação:', error);
-      
       setSnackbarMessage(error.message || 'Erro ao excluir publicação. Tente novamente.');
       setSnackbarVisible(true);
       setDeleteModalVisible(false);

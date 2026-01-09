@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import {
   Appbar,
   Button,
@@ -10,9 +10,12 @@ import {
   Title
 } from 'react-native-paper';
 import { useAuth } from "@/context/AuthContext";
+import { Ionicons } from "@expo/vector-icons";
 
 export default function LoginScreen() {
   const router = useRouter();
+
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -77,16 +80,28 @@ export default function LoginScreen() {
           Nome de Usuário é obrigatório
         </HelperText>
 
-        <TextInput
-          label="Senha *"
-          value={password}
-          secureTextEntry
-          onChangeText={setPassword}
-          style={styles.input}
-          mode="outlined"
-          error={password.length === 0}
-          disabled={loading}
-        />
+        <View style={styles.inputContainer}>
+          <TextInput
+            label="Senha *"
+            value={password}
+            secureTextEntry={!isPasswordVisible}
+            onChangeText={setPassword}
+            style={styles.input && { flex: 1 }}
+            mode="outlined"
+            error={password.length === 0}
+            disabled={loading}
+          />
+          <TouchableOpacity
+            onPress={() => setIsPasswordVisible(!isPasswordVisible)}
+            style={styles.viewHideButton}
+          >
+            <Ionicons
+            name={isPasswordVisible ? "eye-off" : "eye"}
+            size={24}
+            color="gray"
+            />
+          </TouchableOpacity>
+        </View>
         <HelperText type="error" visible={password.length === 0}>
           Senha é obrigatório
         </HelperText>
@@ -136,5 +151,13 @@ const styles = StyleSheet.create({
   },
   submitButton: {
     marginTop: 24,
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 50,
+  },
+  viewHideButton: {
+    padding: 5,
   },
 });

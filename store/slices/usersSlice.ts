@@ -7,8 +7,6 @@ const initialState: UsersState = {
   users: [],
   loading: false,
   error: null,
-  searchResults: [],
-  isSearching: false,
 };
 
 export const fetchUsers = createAsyncThunk(
@@ -66,8 +64,6 @@ const usersSlice = createSlice({
       .addCase(fetchUsers.fulfilled, (state, action: PayloadAction<User[]>) => {
         state.loading = false;
         state.users = action.payload;
-        state.searchResults = [];
-        state.isSearching = false;
       })
       .addCase(fetchUsers.rejected, (state, action) => {
         state.loading = false;
@@ -94,7 +90,6 @@ const usersSlice = createSlice({
       .addCase(deleteUser.fulfilled, (state, action: PayloadAction<number>) => {
         const userId = action.payload;
         state.users = state.users.filter(user => user.id !== userId);
-        state.searchResults = state.searchResults.filter(user => user.id !== userId);
       })
       .addCase(deleteUser.rejected, (state, action) => {
         state.error = action.payload as string;

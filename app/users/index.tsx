@@ -1,0 +1,670 @@
+import { useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  View
+} from 'react-native';
+import {
+  Appbar,
+  Button,
+  Card,
+  FAB,
+  IconButton,
+  Menu,
+  Modal,
+  Paragraph,
+  Snackbar,
+  Text,
+  Title,
+} from 'react-native-paper';
+import { useDispatch, useSelector } from 'react-redux';
+
+import { deleteUser, fetchUsers } from '@/store/slices/usersSlice';
+import { AppDispatch, RootState } from '@/store/store';
+import { User } from '@/types/users';
+import { useAuth } from "@/context/AuthContext";
+import { getUserType } from "@/utils/authUtils";
+import { LoginLogoutButton } from "@/components/LoginLogoutButton";
+
+export default function UsersScreen() {
+  const dispatch = useDispatch<AppDispatch>();
+  const router = useRouter();
+  
+  const { 
+    users,
+    loading, 
+    error,
+  } = useSelector((state: RootState) => state.users);
+  
+  const [menuVisible, setMenuVisible] = useState<number | null>(null);
+  const [snackbarVisible, setSnackbarVisible] = useState(false);
+  const [snackbarMessage, setSnackbarMessage] = useState('');
+  const [refreshing, setRefreshing] = useState(false);const [isDeleting, setIsDeleting] = useState<number | null>(null);
+  
+  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<number | null>(null);
+  const [userTitleToDelete, setUserTitleToDelete] = useState<string>('');
+
+  const { isUserLoading, authorizedUser } = useAuth();
+  const isUserLoggedIn = authorizedUser != null;
+
+  useEffect(() => {
+    loadUsers();
+  }, []);
+
+
+
+  const loadUsers = async () => {
+    setRefreshing(true);
+    try {
+      await dispatch(fetchUsers()).unwrap();
+    } catch {
+      setSnackbarMessage('Erro ao carregar usuários');
+      setSnackbarVisible(true);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const handleUserPress = (userId: number) => {
+    router.push({
+      pathname: 'users/details',
+      params: { userId: userId.toString() }
+    });
+  };
+
+  const handleAddUser = () => {
+    router.push('users/create');
+  };
+
+  const goToPostsPage = () => {
+    router.push('posts');
+  };
+
+  const handleMenuOpen = (userId: number) => {
+    setMenuVisible(userId);
+  };
+
+  const handleMenuClose = () => {
+    setMenuVisible(null);
+  };
+
+  const showDeleteConfirmation = (userId: number) => {
+    const user = users.find(u => u.id === userId);
+    
+    setUserToDelete(userId);
+    setUserTitleToDelete(user?.username || 'este usuário');
+    setDeleteModalVisible(true);
+    handleMenuClose();
+  };
+
+  const confirmDelete = async () => {
+    if (!userToDelete) return;
+    
+    setIsDeleting(userToDelete);
+    try {
+      await dispatch(deleteUser(userToDelete)).unwrap();
+      
+      setSnackbarMessage('Usuário excluído com sucesso!');
+      setSnackbarVisible(true);
+      
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      await dispatch(fetchUsers());
+      
+    } catch (error: any) {
+      setSnackbarMessage(error.message || 'Erro ao excluir usuário. Tente novamente.');
+      setSnackbarVisible(true);
+    } finally {
+      setIsDeleting(null);
+      setDeleteModalVisible(false);
+      setUserToDelete(null);
+      setUserTitleToDelete('');
+    }
+  };
+
+  const displayData = users;
+  const displayLoading = loading;
+
+  const renderUserItem = ({ item }: { item: User }) => (
+    <Card style={styles.card} mode="elevated">
+      <Card.Content>
+        <View style={styles.cardHeader}>
+          <View style={styles.titleContainer}>
+            <Title style={styles.title} numberOfLines={2}>
+              {item.username}
+            </Title>
+            {isDeleting === item.id && (
+              <View style={styles.deletingOverlay}>
+                <ActivityIndicator size="small" color="#d32f2f" />
+                <Text style={styles.deletingText}>Excluindo...</Text>
+              </View>
+            )}
+          </View>
+          {item.type !== 0 &&
+            <Menu
+              visible={menuVisible === item.id}
+              onDismiss={handleMenuClose}
+              anchor={
+                <IconButton
+                  icon="dots-vertical"
+                  size={24}
+                  onPress={() => handleMenuOpen(item.id)}
+                  style={styles.menuButton}
+                  disabled={isDeleting === item.id}
+                />
+              }
+              style={styles.menu}
+            >
+              <Menu.Item
+                leadingIcon="delete-outline"
+                onPress={() => showDeleteConfirmation(item.id)}
+                title="Excluir"
+                titleStyle={styles.deleteMenuItem}
+                disabled={isDeleting === item.id}
+              />
+            </Menu>
+          }
+        </View>
+        
+        <Paragraph style={styles.userType}>
+          {getUserType(item.type)}
+        </Paragraph>
+      </Card.Content>
+
+       <Card.Actions style={styles.cardActions}>
+        <Button 
+          mode="contained-tonal" 
+          onPress={() => handleUserPress(item.id)}
+          style={styles.actionButton}
+          icon="eye-outline"
+          labelStyle={styles.buttonLabel}
+          disabled={isDeleting === item.id}
+        >
+          Detalhes
+        </Button>
+         {item.type !== 0 &&
+           <Button
+             mode="text"
+             onPress={() => showDeleteConfirmation(item.id)}
+             style={styles.actionButton}
+             icon={isDeleting === item.id ? "progress-clock" : "delete-outline"}
+             labelStyle={styles.buttonLabel}
+             textColor="#d32f2f"
+             loading={isDeleting === item.id}
+             disabled={isDeleting === item.id}
+           >
+             {isDeleting === item.id ? 'Excluindo...' : 'Excluir'}
+           </Button>
+         }
+      </Card.Actions>
+    </Card>
+  );
+
+  const renderFooter = () => {
+    if (!displayLoading) return null;
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#38b6ff" />
+        <Text style={styles.loadingText}>
+          Carregando usuários...
+        </Text>
+      </View>
+    );
+  };
+
+  const renderEmptyList = () => {
+    if (displayLoading) return null;
+    
+    if (!displayData.length) {
+      return (
+        <View style={styles.emptyContainer}>
+          <Text style={styles.emptyTitle}>
+            Nenhum resultado encontrado
+          </Text>
+        </View>
+      );
+    }
+    
+    if (!displayData.length) {
+      return (
+        <View style={styles.emptyContainer}>
+          <IconButton 
+            icon="user-outline"
+            size={64} 
+            iconColor="#ccc" 
+            style={styles.emptyIcon}
+          />
+          <Text style={styles.emptyTitle}>Nenhum usuário</Text>
+          <Text style={styles.emptyText}>
+            Você ainda não tem usuários.
+          </Text>
+          {isUserLoggedIn &&
+            <Button
+              mode="contained"
+              onPress={handleAddUser}
+              icon="plus"
+            >
+              Criar Primeiro Usuário
+            </Button>
+          }
+        </View>
+      );
+    }
+    
+    return null;
+  };
+
+  const renderHeader = () => {
+    return (
+      <View style={styles.headerContainer}>
+        <Text style={styles.headerTitle}>
+          Usuários ({displayData.length})
+        </Text>
+        {isUserLoggedIn &&
+          <Button
+            mode="contained"
+            onPress={handleAddUser}
+            icon="plus"
+          >
+            Adicionar
+          </Button>
+        }
+      </View>
+    );
+  };
+
+  if (error && users.length === 0) {
+    return (
+      <View style={styles.container}>
+        <Appbar.Header>
+          <Appbar.Content title="Usuários" />
+        </Appbar.Header>
+        <View style={styles.errorContainer}>
+          <Text style={styles.errorTitle}>Ops! Algo deu errado</Text>
+          <Text style={styles.errorText}>{error}</Text>
+          <Button 
+            mode="contained" 
+            onPress={loadUsers}
+            icon="refresh"
+          >
+            Tentar novamente
+          </Button>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      {isUserLoading ? null :
+        (<>
+      <Appbar.Header>
+          <Appbar.Content
+            title="Usuários"
+            subtitle={`${users.length} usuários`}
+            style={{ paddingLeft: 16 }}
+          />
+          <Appbar.Action
+            icon="refresh"
+            onPress={loadUsers}
+            animated={false}
+            disabled={refreshing || loading}
+          />
+          <LoginLogoutButton/>
+      </Appbar.Header>
+
+      <FlatList
+        data={displayData}
+        renderItem={renderUserItem}
+        keyExtractor={(item) => item.id.toString()}
+        contentContainerStyle={displayData.length === 0 ? styles.emptyListContent : styles.listContent}
+        ListHeaderComponent={renderHeader}
+        ListEmptyComponent={renderEmptyList}
+        ListFooterComponent={renderFooter}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={loadUsers}
+            colors={['#38b6ff']}
+            tintColor="#38b6ff"
+            progressBackgroundColor="#f5f5f5"
+          />
+        }
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      />
+
+      <Modal
+        visible={deleteModalVisible}
+        onDismiss={() => setDeleteModalVisible(false)}
+        contentContainerStyle={styles.modalContainer}
+        dismissable={!isDeleting}
+      >
+        <View style={styles.modalContent}>
+          <IconButton 
+            icon="alert-circle-outline" 
+            size={48} 
+            iconColor="#d32f2f"
+            style={styles.modalIcon}
+          />
+          <Title style={styles.modalTitle}>Excluir Usuário</Title>
+          <Paragraph style={styles.modalText}>
+            Tem certeza que deseja excluir o usuário {userTitleToDelete}?
+            Esta ação não pode ser desfeita.
+          </Paragraph>
+          
+          {isDeleting ? (
+            <View style={styles.deletingModalContainer}>
+              <ActivityIndicator size="large" color="#d32f2f" />
+              <Text style={styles.deletingModalText}>Excluindo usuário...</Text>
+            </View>
+          ) : (
+            <View style={styles.modalButtons}>
+              <Button
+                mode="text"
+                onPress={() => setDeleteModalVisible(false)}
+                style={styles.modalButton}
+                contentStyle={styles.modalButtonContent}
+              >
+                Cancelar
+              </Button>
+              <Button
+                mode="contained"
+                onPress={confirmDelete}
+                style={[styles.modalButton, styles.deleteButton]}
+                contentStyle={styles.modalButtonContent}
+                textColor="#fff"
+              >
+                Excluir
+              </Button>
+            </View>
+          )}
+        </View>
+      </Modal>
+
+      <FAB
+        style={styles.fab}
+        icon="post"
+        onPress={goToPostsPage}
+        color="white"
+        animated
+        size="medium"
+      />
+
+      <Snackbar
+        visible={snackbarVisible}
+        onDismiss={() => setSnackbarVisible(false)}
+        duration={3000}
+        action={{
+          label: 'OK',
+          onPress: () => setSnackbarVisible(false),
+        }}
+        style={styles.snackbar}
+        wrapperStyle={styles.snackbarWrapper}
+      >
+        {snackbarMessage}
+      </Snackbar></>
+)}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f5f5f5',
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 32,
+  },
+  emptyListContent: {
+    flexGrow: 1,
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    backgroundColor: '#f5f5f5',
+  },
+  cancelSearchButton: {
+    marginLeft: 12,
+    padding: 8,
+  },
+  cancelSearchText: {
+    color: '#38b6ff',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  headerContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginVertical: 16,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+  },
+  headerTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    flex: 1,
+  },
+  clearAllSearch: {
+    padding: 8,
+    marginLeft: 8,
+  },
+  clearAllSearchText: {
+    color: '#38b6ff',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  card: {
+    marginBottom: 16,
+    elevation: 2,
+    borderRadius: 12,
+    backgroundColor: '#fff',
+    marginHorizontal: 16,
+    marginTop: 8,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 8,
+  },
+  titleContainer: {
+    flex: 1,
+    marginRight: 8,
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#1a1a1a',
+    lineHeight: 24,
+  },
+  menuButton: {
+    margin: -8,
+    paddingHorizontal: 4,
+  },
+  menu: {
+    marginTop: 40,
+  },
+  deleteMenuItem: {
+    color: '#d32f2f',
+  },
+  deletingOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 8,
+    flexDirection: 'row',
+  },
+  deletingText: {
+    marginLeft: 8,
+    color: '#d32f2f',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  userType: {
+    fontSize: 14,
+    color: '#38b6ff',
+    marginBottom: 12,
+    fontWeight: '500',
+  },
+  description: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: '#444',
+  },
+  cardActions: {
+    justifyContent: 'flex-start',
+    paddingHorizontal: 8,
+    paddingTop: 4,
+    paddingBottom: 12,
+  },
+  actionButton: {
+    marginRight: 8,
+  },
+  buttonLabel: {
+    fontSize: 12,
+  },
+  loadingContainer: {
+    padding: 32,
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 14,
+    color: '#666',
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 32,
+    marginTop: 32,
+  },
+  emptyIcon: {
+    marginBottom: 16,
+  },
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  emptyText: {
+    fontSize: 14,
+    color: '#666',
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: 24,
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 32,
+  },
+  errorTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#d32f2f',
+    marginBottom: 8,
+  },
+  errorText: {
+    fontSize: 14,
+    color: '#666',
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: 24,
+  },
+  fab: {
+    position: 'absolute',
+    margin: 20,
+    right: 0,
+    bottom: 0,
+    backgroundColor: '#38b6ff',
+    elevation: 6,
+  },
+  snackbar: {
+    backgroundColor: '#323232',
+    margin: 16,
+  },
+  snackbarWrapper: {
+    bottom: 80,
+  },
+  modalContainer: {
+    backgroundColor: 'white',
+    margin: 20,
+    borderRadius: 16,
+    padding: 0,
+    overflow: 'hidden',
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+  },
+  modalContent: {
+    padding: 24,
+    alignItems: 'center',
+  },
+  modalIcon: {
+    marginBottom: 8,
+    marginTop: -8,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    marginBottom: 16,
+    color: '#d32f2f',
+    textAlign: 'center',
+  },
+  modalText: {
+    fontSize: 16,
+    textAlign: 'center',
+    marginBottom: 32,
+    lineHeight: 24,
+    color: '#333',
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+    marginTop: 8,
+  },
+  modalButton: {
+    flex: 1,
+    marginHorizontal: 8,
+    height: 48,
+  },
+  modalButtonContent: {
+    height: 48,
+  },
+  deleteButton: {
+    backgroundColor: '#d32f2f',
+  },
+  deletingModalContainer: {
+    alignItems: 'center',
+    paddingVertical: 16,
+  },
+  deletingModalText: {
+    marginTop: 12,
+    color: '#d32f2f',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+});

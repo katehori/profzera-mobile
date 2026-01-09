@@ -63,6 +63,26 @@ export default function RootLayout() {
                 presentation: 'modal'
               }}
             />
+            <Stack.Screen
+              name="users"
+              options={{
+                title: 'Usuários',
+              }}
+            />
+            <Stack.Screen
+              name="users/details"
+              options={{
+                title: 'Detalhes',
+                presentation: 'modal',
+              }}
+            />
+            <Stack.Screen
+              name="users/create"
+              options={{
+                title: 'Novo usuário',
+                presentation: 'modal',
+              }}
+            />
           </Stack>
         </PaperProvider>
       </AuthProvider>

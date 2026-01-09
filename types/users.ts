@@ -14,8 +14,6 @@ export interface UsersState {
   users: User[];
   loading: boolean;
   error: string | null;
-  searchResults: User[];
-  isSearching: boolean;
 }
 
 export interface loginData {

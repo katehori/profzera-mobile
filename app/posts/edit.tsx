@@ -63,7 +63,6 @@ export default function EditPostScreen() {
         router.back();
       }, 1500);
     } catch (error: any) {
-      console.error('Erro ao atualizar publicação:', error);
       setSnackbarMessage('Erro ao atualizar publicação. Tente novamente.');
       setSnackbarVisible(true);
     } finally {
@@ -78,8 +77,6 @@ export default function EditPostScreen() {
   const confirmDelete = async () => {
     setIsDeleting(true);
     try {
-      console.log('Iniciando exclusão do post ID:', postId);
-      
       await dispatch(deletePost(parseInt(postId || '0'))).unwrap();
       
       setSnackbarMessage('Publicação excluída com sucesso!');
@@ -88,8 +85,6 @@ export default function EditPostScreen() {
       router.back();
       
     } catch (error: any) {
-      console.error('Erro ao excluir publicação:', error);
-      
       setSnackbarMessage(error.message || 'Erro ao excluir publicação. Tente novamente.');
       setSnackbarVisible(true);
       setDeleteModalVisible(false);
