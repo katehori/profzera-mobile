@@ -59,7 +59,9 @@ npm install
 yarn install
 ```
 
-3. Instale as dependências:
+
+## Como rodar o projeto
+
 ```bash
 npm start
 # ou
@@ -67,6 +69,7 @@ yarn start
 ```
 
 O projeto estará disponível em: `http://localhost:8081/`
+Backend rodando em http://localhost:8080/api/
 
 
 ## Scripts disponíveis
