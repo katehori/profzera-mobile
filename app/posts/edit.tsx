@@ -15,12 +15,18 @@ import {
 } from 'react-native-paper';
 import { useDispatch, useSelector } from 'react-redux';
 
+import { useAuth } from "@/context/AuthContext";
+
 import { deletePost, updatePost } from '@/store/slices/postsSlice';
 import { AppDispatch, RootState } from '@/store/store';
 
 export default function EditPostScreen() {
+  const { authorizedUser } = useAuth();
+
   const { postId } = useLocalSearchParams<{ postId: string }>();
+  
   const router = useRouter();
+  
   const dispatch = useDispatch<AppDispatch>();
   
   const { posts, loading } = useSelector((state: RootState) => state.posts);
@@ -49,6 +55,7 @@ export default function EditPostScreen() {
     }
 
     setIsSaving(true);
+    
     try {
       await dispatch(updatePost({
         id: parseInt(postId || '0'),
@@ -62,7 +69,7 @@ export default function EditPostScreen() {
       setTimeout(() => {
         router.back();
       }, 1500);
-    } catch (error: any) {
+    } catch {
       setSnackbarMessage('Erro ao atualizar publicação. Tente novamente.');
       setSnackbarVisible(true);
     } finally {
@@ -84,8 +91,8 @@ export default function EditPostScreen() {
       
       router.back();
       
-    } catch (error: any) {
-      setSnackbarMessage(error.message || 'Erro ao excluir publicação. Tente novamente.');
+    } catch {
+      setSnackbarMessage('Erro ao excluir publicação. Tente novamente.');
       setSnackbarVisible(true);
       setDeleteModalVisible(false);
     } finally {
@@ -109,12 +116,15 @@ export default function EditPostScreen() {
       <Appbar.Header>
         <Appbar.BackAction onPress={() => router.back()} />
         <Appbar.Content title="Editar Publicação" />
-        <Appbar.Action 
-          icon="delete-outline" 
-          onPress={showDeleteConfirmation}
-          color="#d32f2f"
-          disabled={isSaving || isDeleting}
-        />
+        
+        {authorizedUser?.userType === 0 &&
+          <Appbar.Action 
+            icon="delete-outline" 
+            onPress={showDeleteConfirmation}
+            color="#d32f2f"
+            disabled={isSaving || isDeleting}
+          />
+        }
       </Appbar.Header>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>

@@ -1,3 +1,5 @@
+import { useAuth } from "@/context/AuthContext";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
@@ -9,8 +11,6 @@ import {
   TextInput,
   Title
 } from 'react-native-paper';
-import { useAuth } from "@/context/AuthContext";
-import { Ionicons } from "@expo/vector-icons";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -35,7 +35,7 @@ export default function LoginScreen() {
       const user = await signIn(username, password)
 
       if (user) {
-        setSnackbarMessage(`Usuário ${user?.username} logado com sucesso!`);
+        setSnackbarMessage(`Usuário ${user?.username} entrou com sucesso!`);
         setSnackbarVisible(true);
 
         setTimeout(() => {
@@ -56,16 +56,11 @@ export default function LoginScreen() {
     <View style={styles.container}>
       <Appbar.Header>
         <Appbar.BackAction onPress={() => router.back()} />
-        <Appbar.Content title="Login" />
-        <Appbar.Action
-          icon="check"
-          onPress={handleSubmit}
-          disabled={!isFormValid || loading}
-        />
+        <Appbar.Content title="Entrar" />
       </Appbar.Header>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <Title style={styles.title}>Login</Title>
+        <Title style={styles.title}>Entrar</Title>
 
         <TextInput
           label="Nome de Usuario *"

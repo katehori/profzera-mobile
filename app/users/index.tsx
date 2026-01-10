@@ -11,6 +11,7 @@ import {
   Appbar,
   Button,
   Card,
+  Divider,
   FAB,
   IconButton,
   Menu,
@@ -22,15 +23,24 @@ import {
 } from 'react-native-paper';
 import { useDispatch, useSelector } from 'react-redux';
 
-import { deleteUser, fetchUsers } from '@/store/slices/usersSlice';
-import { AppDispatch, RootState } from '@/store/store';
-import { User } from '@/types/users';
 import { useAuth } from "@/context/AuthContext";
-import { getUserType } from "@/utils/authUtils";
+
 import { LoginLogoutButton } from "@/components/LoginLogoutButton";
 
+import { deleteUser, fetchUsers } from '@/store/slices/usersSlice';
+import { AppDispatch, RootState } from '@/store/store';
+
+import { User } from '@/types/users';
+
+import { getUserType } from "@/utils/authUtils";
+
 export default function UsersScreen() {
+  const { isUserLoading, authorizedUser } = useAuth();
+  
+  const isUserLoggedIn = authorizedUser != null;
+
   const dispatch = useDispatch<AppDispatch>();
+  
   const router = useRouter();
   
   const { 
@@ -48,14 +58,9 @@ export default function UsersScreen() {
   const [userToDelete, setUserToDelete] = useState<number | null>(null);
   const [userTitleToDelete, setUserTitleToDelete] = useState<string>('');
 
-  const { isUserLoading, authorizedUser } = useAuth();
-  const isUserLoggedIn = authorizedUser != null;
-
   useEffect(() => {
     loadUsers();
   }, []);
-
-
 
   const loadUsers = async () => {
     setRefreshing(true);
@@ -90,6 +95,16 @@ export default function UsersScreen() {
 
   const handleMenuClose = () => {
     setMenuVisible(null);
+  };
+
+  const handleEditUser = (userIdToEdit: number) => {
+    handleMenuClose();
+    router.push({
+      pathname: 'users/edit',
+      params: { 
+        userId: userIdToEdit
+      }
+    });
   };
 
   const showDeleteConfirmation = (userId: number) => {
@@ -144,7 +159,8 @@ export default function UsersScreen() {
               </View>
             )}
           </View>
-          {item.type !== 0 &&
+
+          {item.type == authorizedUser?.userType &&
             <Menu
               visible={menuVisible === item.id}
               onDismiss={handleMenuClose}
@@ -159,6 +175,15 @@ export default function UsersScreen() {
               }
               style={styles.menu}
             >
+              <Menu.Item 
+                leadingIcon="pencil-outline" 
+                onPress={() => handleEditUser(item.id)}
+                title="Editar"
+                disabled={isDeleting === item.id}
+              />
+
+              <Divider />
+              
               <Menu.Item
                 leadingIcon="delete-outline"
                 onPress={() => showDeleteConfirmation(item.id)}
@@ -186,19 +211,33 @@ export default function UsersScreen() {
         >
           Detalhes
         </Button>
-         {item.type !== 0 &&
-           <Button
-             mode="text"
-             onPress={() => showDeleteConfirmation(item.id)}
-             style={styles.actionButton}
-             icon={isDeleting === item.id ? "progress-clock" : "delete-outline"}
-             labelStyle={styles.buttonLabel}
-             textColor="#d32f2f"
-             loading={isDeleting === item.id}
-             disabled={isDeleting === item.id}
-           >
-             {isDeleting === item.id ? 'Excluindo...' : 'Excluir'}
-           </Button>
+
+         {item.type == authorizedUser?.userType &&
+          <>
+            <Button
+              mode="text"
+              onPress={() => showDeleteConfirmation(item.id)}
+              style={styles.actionButton}
+              icon={isDeleting === item.id ? "progress-clock" : "delete-outline"}
+              labelStyle={styles.buttonLabel}
+              textColor="#d32f2f"
+              loading={isDeleting === item.id}
+              disabled={isDeleting === item.id}
+            >
+              {isDeleting === item.id ? 'Excluindo...' : 'Excluir'}
+            </Button>
+
+            <Button 
+                mode="text" 
+                onPress={() => handleEditUser(item.id)}
+                style={styles.actionButton}
+                icon="pencil-outline"
+                labelStyle={styles.buttonLabel}
+                disabled={isDeleting === item.id}
+              >
+                Editar
+              </Button>
+          </>
          }
       </Card.Actions>
     </Card>
@@ -248,7 +287,7 @@ export default function UsersScreen() {
               onPress={handleAddUser}
               icon="plus"
             >
-              Criar Primeiro Usuário
+              Criar primeiro usuário
             </Button>
           }
         </View>

@@ -1,7 +1,7 @@
 import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
 import axios from 'axios';
 
-import { CreateUserData, User, UsersState } from "@/types/users";
+import { CreateUserData, UpdateUserData, User, UsersState } from "@/types/users";
 
 const initialState: UsersState = {
   users: [],
@@ -26,6 +26,18 @@ export const createUser = createAsyncThunk(
   async (userData: CreateUserData, { rejectWithValue }) => {
     try {
       const response = await axios.post('http://localhost:8080/api/users', userData);
+      return response.data;
+    } catch {
+      return rejectWithValue('Falha ao criar usuário.');
+    }
+  }
+);
+
+export const updateUser = createAsyncThunk(
+  'users/updateUser',
+  async ({ userId, userData }: { userId: string; userData: UpdateUserData }, { rejectWithValue }) => {
+    try {
+      const response = await axios.put(`http://localhost:8080/api/users/${userId}`, userData);
       return response.data;
     } catch {
       return rejectWithValue('Falha ao criar usuário.');

@@ -25,14 +25,20 @@ import {
 } from 'react-native-paper';
 import { useDispatch, useSelector } from 'react-redux';
 
-import { clearSearch, deletePost, fetchPosts, searchPosts, setSearchTerm } from '@/store/slices/postsSlice';
-import { AppDispatch, RootState } from '@/store/store';
-import { Post } from '@/types/posts';
 import { useAuth } from "@/context/AuthContext";
+
 import { LoginLogoutButton } from "@/components/LoginLogoutButton";
 
+import { clearSearch, deletePost, fetchPosts, searchPosts, setSearchTerm } from '@/store/slices/postsSlice';
+import { AppDispatch, RootState } from '@/store/store';
+
+import { Post } from '@/types/posts';
+
 export default function PostsScreen() {
+  const { isUserLoading, authorizedUser } = useAuth();
+
   const dispatch = useDispatch<AppDispatch>();
+  
   const router = useRouter();
   
   const { 
@@ -56,14 +62,9 @@ export default function PostsScreen() {
   const [postToDelete, setPostToDelete] = useState<number | null>(null);
   const [postTitleToDelete, setPostTitleToDelete] = useState<string>('');
 
-  const { isUserLoading, authorizedUser } = useAuth();
-  const isUserLoggedIn = authorizedUser != null;
-
   useEffect(() => {
     loadPosts();
   }, []);
-
-
 
   const loadPosts = async () => {
     setRefreshing(true);
@@ -213,35 +214,43 @@ export default function PostsScreen() {
             )}
           </View>
           
-          <Menu
-            visible={menuVisible === item.id}
-            onDismiss={handleMenuClose}
-            anchor={
-              <IconButton 
-                icon="dots-vertical" 
-                size={24}
-                onPress={() => handleMenuOpen(item.id)}
-                style={styles.menuButton}
+          {(authorizedUser?.userType === 0 || authorizedUser?.userType === 1) &&
+            <Menu
+              visible={menuVisible === item.id}
+              onDismiss={handleMenuClose}
+              anchor={
+                <IconButton 
+                  icon="dots-vertical" 
+                  size={24}
+                  onPress={() => handleMenuOpen(item.id)}
+                  style={styles.menuButton}
+                  disabled={isDeleting === item.id}
+                />
+              }
+              style={styles.menu}
+            >
+              <Menu.Item 
+                leadingIcon="pencil-outline" 
+                onPress={() => handleEditPost(item.id)}
+                title="Editar"
                 disabled={isDeleting === item.id}
               />
-            }
-            style={styles.menu}
-          >
-            <Menu.Item 
-              leadingIcon="pencil-outline" 
-              onPress={() => handleEditPost(item.id)}
-              title="Editar"
-              disabled={isDeleting === item.id}
-            />
-            <Divider />
-            <Menu.Item 
-              leadingIcon="delete-outline" 
-              onPress={() => showDeleteConfirmation(item.id)}
-              title="Excluir"
-              titleStyle={styles.deleteMenuItem}
-              disabled={isDeleting === item.id}
-            />
-          </Menu>
+              
+              {authorizedUser?.userType === 0 &&
+                <>
+                  <Divider />
+
+                  <Menu.Item 
+                    leadingIcon="delete-outline" 
+                    onPress={() => showDeleteConfirmation(item.id)}
+                    title="Excluir"
+                    titleStyle={styles.deleteMenuItem}
+                    disabled={isDeleting === item.id}
+                  />
+                </>
+              }
+            </Menu>
+          }
         </View>
         
         <Paragraph style={styles.author}>
@@ -265,29 +274,33 @@ export default function PostsScreen() {
           Detalhes
         </Button>
         
-        <Button 
-          mode="text" 
-          onPress={() => handleEditPost(item.id)}
-          style={styles.actionButton}
-          icon="pencil-outline"
-          labelStyle={styles.buttonLabel}
-          disabled={isDeleting === item.id}
-        >
-          Editar
-        </Button>
+        {(authorizedUser?.userType === 0 || authorizedUser?.userType === 1) &&
+          <Button 
+            mode="text" 
+            onPress={() => handleEditPost(item.id)}
+            style={styles.actionButton}
+            icon="pencil-outline"
+            labelStyle={styles.buttonLabel}
+            disabled={isDeleting === item.id}
+          >
+            Editar
+          </Button>
+        }
         
-        <Button 
-          mode="text" 
-          onPress={() => showDeleteConfirmation(item.id)}
-          style={styles.actionButton}
-          icon={isDeleting === item.id ? "progress-clock" : "delete-outline"}
-          labelStyle={styles.buttonLabel}
-          textColor="#d32f2f"
-          loading={isDeleting === item.id}
-          disabled={isDeleting === item.id}
-        >
-          {isDeleting === item.id ? 'Excluindo...' : 'Excluir'}
-        </Button>
+        {authorizedUser?.userType === 0 &&
+          <Button 
+            mode="text" 
+            onPress={() => showDeleteConfirmation(item.id)}
+            style={styles.actionButton}
+            icon={isDeleting === item.id ? "progress-clock" : "delete-outline"}
+            labelStyle={styles.buttonLabel}
+            textColor="#d32f2f"
+            loading={isDeleting === item.id}
+            disabled={isDeleting === item.id}
+          >
+            {isDeleting === item.id ? 'Excluindo...' : 'Excluir'}
+          </Button>
+        }
       </Card.Actions>
     </Card>
   );
@@ -367,7 +380,7 @@ export default function PostsScreen() {
           <Text style={styles.emptyText}>
             Você ainda não tem publicações.
           </Text>
-          {isUserLoggedIn &&
+          {authorizedUser?.userType !== 2 &&
             <Button
               mode="contained"
               onPress={handleAddPost}
@@ -396,7 +409,7 @@ export default function PostsScreen() {
             : `Publicações (${displayData.length})`
           }
         </Text>
-        {isUserLoggedIn &&
+        {(authorizedUser?.userType === 0 || authorizedUser?.userType === 1) &&
           <Button
             mode="contained"
             onPress={handleAddPost}

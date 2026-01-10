@@ -1,3 +1,6 @@
+import { useAuth } from "@/context/AuthContext";
+import { createPost } from '@/store/slices/postsSlice';
+import { AppDispatch } from '@/store/store';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -10,9 +13,6 @@ import {
   Title
 } from 'react-native-paper';
 import { useDispatch } from 'react-redux';
-import { createPost } from '@/store/slices/postsSlice';
-import { AppDispatch } from '@/store/store';
-import { useAuth } from "@/context/AuthContext";
 
 export default function CreatePostScreen() {
   const router = useRouter();
@@ -46,6 +46,7 @@ export default function CreatePostScreen() {
       setSnackbarVisible(true);
       
       setTimeout(() => {
+        router.prefetch("/posts");
         router.back();
       }, 1500);
     } catch {

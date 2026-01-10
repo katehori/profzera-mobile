@@ -1,6 +1,6 @@
+import { LoginData, User, UserAuthorizationState } from "@/types/users";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import axios from "axios";
-import { UserAuthorizationState, loginData, User } from "@/types/users";
 
 const initialState: UserAuthorizationState = {
   user: null,
@@ -10,9 +10,9 @@ const initialState: UserAuthorizationState = {
 
 export const login = createAsyncThunk(
   'users/login',
-  async (loginData: loginData, { rejectWithValue }) => {
+  async (LoginData: LoginData, { rejectWithValue }) => {
     try {
-      const response = await axios.post('http://localhost:8080/api/users/login', loginData);
+      const response = await axios.post('http://localhost:8080/api/users/login', LoginData);
       return response.data;
     } catch {
       return rejectWithValue('Falha ao realizar login.');
@@ -29,7 +29,6 @@ const userAuthorizationSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    // User login
     builder
       .addCase(login.pending, (state) => {
         state.loading = true;

@@ -1,6 +1,6 @@
+import { CreatePostData, Post, PostsState, UpdatePostData } from '@/types/posts';
 import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
 import axios from 'axios';
-import { CreatePostData, Post, PostsState, UpdatePostData } from '@/types/posts';
 
 const initialState: PostsState = {
   posts: [],
@@ -146,7 +146,6 @@ const postsSlice = createSlice({
         if (index !== -1) {
           state.posts[index] = { ...state.posts[index], ...action.payload };
         }
-        // Atualizar também nos resultados de busca se estiver presente
         const searchIndex = state.searchResults.findIndex(post => post.id === action.payload.id);
         if (searchIndex !== -1) {
           state.searchResults[searchIndex] = { ...state.searchResults[searchIndex], ...action.payload };

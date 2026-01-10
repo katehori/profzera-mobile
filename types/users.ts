@@ -10,21 +10,25 @@ export interface CreateUserData {
   type: number;
 }
 
+export interface UpdateUserData {
+  password: string;
+}
+
 export interface UsersState {
   users: User[];
   loading: boolean;
   error: string | null;
 }
 
-export interface loginData {
+export interface LoginData {
   username: string;
   password: string;
 }
 
 export interface AuthorizedUser {
-  userId: string;
+  userId: number;
   username: string;
-  userType: string;
+  userType: number;
 }
 
 export interface UserAuthorizationState {

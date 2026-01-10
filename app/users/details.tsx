@@ -1,3 +1,6 @@
+import { deleteUser, fetchUsers } from '@/store/slices/usersSlice';
+import { AppDispatch, RootState } from '@/store/store';
+import { getUserType } from "@/utils/authUtils";
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -14,13 +17,12 @@ import {
   Title,
 } from 'react-native-paper';
 import { useDispatch, useSelector } from 'react-redux';
-import { deleteUser, fetchUsers } from '@/store/slices/usersSlice';
-import { AppDispatch, RootState } from '@/store/store';
-import { getUserType } from "@/utils/authUtils";
 
 export default function UserDetailScreen() {
   const { userId } = useLocalSearchParams<{ userId: string }>();
+  
   const router = useRouter();
+  
   const dispatch = useDispatch<AppDispatch>();
   
   const users = useSelector((state: RootState) => state.users.users);
@@ -33,11 +35,11 @@ export default function UserDetailScreen() {
   const [snackbarVisible, setSnackbarVisible] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   
-  // Estados para o modal de confirmação
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   
   const userIdNumber = parseInt(userId || '0');
+
   const user = users.find(p => p.id === userIdNumber);
 
   const loadUsers = async () => {
@@ -48,6 +50,15 @@ export default function UserDetailScreen() {
       setSnackbarMessage('Erro ao carregar o user. Tente novamente.');
       setSnackbarVisible(true);
     }
+  };
+
+  const handleEdit = () => {
+    router.push({
+      pathname: 'users/edit',
+      params: { 
+        userId: userId
+      }
+    });
   };
 
   useEffect(() => {
@@ -160,7 +171,14 @@ export default function UserDetailScreen() {
       <Appbar.Header>
         <Appbar.BackAction onPress={() => router.back()} />
         <Appbar.Content title="Detalhes" />
-
+        
+        <Appbar.Action 
+            icon="pencil-outline" 
+            onPress={handleEdit}
+            color="#004aad"
+            disabled={isDeleting}
+        />
+        
         {user.type !== 0 &&
           <Appbar.Action
             icon="delete-outline"

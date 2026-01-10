@@ -1,3 +1,5 @@
+import { deletePost, fetchPosts } from '@/store/slices/postsSlice';
+import { AppDispatch, RootState } from '@/store/store';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -15,12 +17,16 @@ import {
   Title,
 } from 'react-native-paper';
 import { useDispatch, useSelector } from 'react-redux';
-import { deletePost, fetchPosts } from '@/store/slices/postsSlice';
-import { AppDispatch, RootState } from '@/store/store';
+
+import { useAuth } from "@/context/AuthContext";
 
 export default function PostDetailScreen() {
+  const { authorizedUser } = useAuth();
+
   const { postId } = useLocalSearchParams<{ postId: string }>();
+
   const router = useRouter();
+
   const dispatch = useDispatch<AppDispatch>();
   
   const posts = useSelector((state: RootState) => state.posts.posts);
@@ -33,7 +39,6 @@ export default function PostDetailScreen() {
   const [snackbarVisible, setSnackbarVisible] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   
-  // Estados para o modal de confirmação
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   
@@ -175,19 +180,23 @@ export default function PostDetailScreen() {
         <Appbar.BackAction onPress={() => router.back()} />
         <Appbar.Content title="Detalhes" />
 
-        <Appbar.Action 
-          icon="pencil-outline" 
-          onPress={handleEdit}
-          color="#004aad"
-          disabled={isDeleting}
-        />
+        {(authorizedUser?.userType === 0 || authorizedUser?.userType === 1) &&
+          <Appbar.Action 
+            icon="pencil-outline" 
+            onPress={handleEdit}
+            color="#004aad"
+            disabled={isDeleting}
+          />
+        }
 
-        <Appbar.Action 
-          icon="delete-outline" 
-          onPress={showDeleteConfirmation}
-          color="#d32f2f"
-          disabled={isDeleting}
-        />
+        {authorizedUser?.userType === 0 &&
+          <Appbar.Action 
+            icon="delete-outline" 
+            onPress={showDeleteConfirmation}
+            color="#d32f2f"
+            disabled={isDeleting}
+          />
+        }
 
         <Appbar.Action 
           icon="refresh" 

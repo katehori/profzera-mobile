@@ -1,3 +1,7 @@
+import { useAuth } from "@/context/AuthContext";
+import { createUser } from '@/store/slices/usersSlice';
+import { AppDispatch } from '@/store/store';
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
@@ -10,16 +14,13 @@ import {
   Title,
 } from 'react-native-paper';
 import { useDispatch } from 'react-redux';
-import { createUser } from '@/store/slices/usersSlice';
-import { AppDispatch } from '@/store/store';
-import { useAuth } from "@/context/AuthContext";
-import { Ionicons } from "@expo/vector-icons";
 
 export default function CreateUserScreen() {
-  const router = useRouter();
-  const dispatch = useDispatch<AppDispatch>();
-
   const { authorizedUser } = useAuth();
+
+  const router = useRouter();
+
+  const dispatch = useDispatch<AppDispatch>();
 
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [username, setUsername] = useState('');
@@ -40,7 +41,7 @@ export default function CreateUserScreen() {
       await dispatch(createUser({
         username,
         password,
-        type: parseInt(authorizedUser!.userType),
+        type: authorizedUser!.userType,
       })).unwrap();
 
       setSnackbarMessage('Usuário criado com sucesso!');
@@ -63,16 +64,11 @@ export default function CreateUserScreen() {
     <View style={styles.container}>
       <Appbar.Header>
         <Appbar.BackAction onPress={() => router.back()} />
-        <Appbar.Content title="Novo Usuário" />
-        <Appbar.Action 
-          icon="check" 
-          onPress={handleSubmit} 
-          disabled={!isFormValid || loading}
-        />
+        <Appbar.Content title="Novo usuário" />
       </Appbar.Header>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <Title style={styles.title}>Criar Novo Usuário</Title>
+        <Title style={styles.title}>Criar novo usuário</Title>
         
         <TextInput
           label="Nome de Usuário *"
@@ -84,7 +80,7 @@ export default function CreateUserScreen() {
           disabled={loading}
         />
         <HelperText type="error" visible={username.length === 0}>
-          Nome de Usuário é obrigatório
+          Nome de usuário é obrigatório
         </HelperText>
 
         <View style={styles.inputContainer}>
@@ -155,10 +151,6 @@ const styles = StyleSheet.create({
   },
   input: {
     marginBottom: 8,
-  },
-  textArea: {
-    height: 200,
-    textAlignVertical: 'top',
   },
   submitButton: {
     marginTop: 24,
