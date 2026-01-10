@@ -180,7 +180,7 @@ export default function PostDetailScreen() {
         <Appbar.BackAction onPress={() => router.back()} />
         <Appbar.Content title="Detalhes" />
 
-        {(authorizedUser?.userType === 0 || authorizedUser?.userType === 1) &&
+        {(authorizedUser?.userType == 0 || authorizedUser?.userType == 1) &&
           <Appbar.Action 
             icon="pencil-outline" 
             onPress={handleEdit}
@@ -189,7 +189,7 @@ export default function PostDetailScreen() {
           />
         }
 
-        {authorizedUser?.userType === 0 &&
+        {authorizedUser?.userType == 0 &&
           <Appbar.Action 
             icon="delete-outline" 
             onPress={showDeleteConfirmation}

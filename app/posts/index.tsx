@@ -214,7 +214,7 @@ export default function PostsScreen() {
             )}
           </View>
           
-          {(authorizedUser?.userType === 0 || authorizedUser?.userType === 1) &&
+          {(authorizedUser?.userType == 0 || authorizedUser?.userType == 1) &&
             <Menu
               visible={menuVisible === item.id}
               onDismiss={handleMenuClose}
@@ -274,7 +274,7 @@ export default function PostsScreen() {
           Detalhes
         </Button>
         
-        {(authorizedUser?.userType === 0 || authorizedUser?.userType === 1) &&
+        {(authorizedUser?.userType == 0 || authorizedUser?.userType == 1) &&
           <Button 
             mode="text" 
             onPress={() => handleEditPost(item.id)}
@@ -287,7 +287,7 @@ export default function PostsScreen() {
           </Button>
         }
         
-        {authorizedUser?.userType === 0 &&
+        {authorizedUser?.userType == 0 &&
           <Button 
             mode="text" 
             onPress={() => showDeleteConfirmation(item.id)}
@@ -409,7 +409,7 @@ export default function PostsScreen() {
             : `Publicações (${displayData.length})`
           }
         </Text>
-        {(authorizedUser?.userType === 0 || authorizedUser?.userType === 1) &&
+        {(authorizedUser?.userType == 0 || authorizedUser?.userType == 1) &&
           <Button
             mode="contained"
             onPress={handleAddPost}

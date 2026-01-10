@@ -1,50 +1,120 @@
-# Welcome to your Expo app 👋
+# Profzera Mobile
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicativo móvel desenvolvido com React Native e TypeScript com Expo para a plataforma Profzera.
 
-## Get started
+## Sobre o projeto
 
-1. Install dependencies
+O Profzera é uma plataforma que permite aos usuários criar, visualizar, editar e excluir publicações. O sistema possui três tipos de usuários com diferentes permissões:
 
-   ```bash
-   npm install
-   ```
+- **Administrador (type: 0)**: Permissão completa (criar, editar, visualizar e excluir)
+- **Professor (type: 1)**: Pode criar, editar e visualizar publicações
+- **Aluno (type: 2)**: Pode apenas visualizar publicações
 
-2. Start the app
 
-   ```bash
-   npx expo start
-   ```
+## Tecnologias utilizadas
 
-In the output, you'll find options to open the app in a
+- **Expo** (~54.0.30) - Framework para desenvolvimento React Native
+- **React Native** (0.81.5) - Framework para aplicativos nativos
+- **TypeScript** (~5.9.2) - Superset JavaScript com tipagem estática
+- **Expo Router** (~6.0.21) - Roteamento baseado em arquivos
+- **Redux Toolkit** (^2.11.2) - Gerenciamento de estado global
+- **React Navigation** - Navegação entre telas
+- **React Native Paper** (^5.14.5) - Biblioteca de componentes UI
+- **Axios** (^1.13.2) - Cliente HTTP
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+## Estrutura do projeto
+```
+profzera-mobile/
+├── app/                    # Telas e rotas (Expo Router)
+├── assets/                # Recursos estáticos (imagens, fontes)
+├── components/           # Componentes reutilizáveis
+├── hooks/               # Custom hooks
+├── store/               # Configuração do Redux
+├── services/            # Serviços (API, etc.)
+├── utils/               # Funções utilitárias
+├── constants/           # Constantes do aplicativo
+├── scripts/             # Scripts utilitários
+└── ...
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Pré-requisitos
 
-## Learn more
+- Node.js (versão LTS recomendada)
+- npm ou yarn
+- Expo CLI (instalado globalmente)
+- Dispositivo físico ou emulador para testes
 
-To learn more about developing your project with Expo, look at the following resources:
+## Instalação
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+1. Clone o repositório:
+```bash
+git clone <url-do-repositorio>
+cd profzera-mobile
+```
 
-## Join the community
+2. Instale as dependências:
+```bash
+npm install
+# ou
+yarn install
+```
 
-Join our community of developers creating universal apps.
+3. Instale as dependências:
+```bash
+npm start
+# ou
+yarn start
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+O projeto estará disponível em: `http://localhost:8081/`
+
+
+## Scripts disponíveis
+
+- `npm start` - Inicia o servidor de desenvolvimento Expo
+- `npm run android` - Inicia no emulador/dispositivo Android
+- `npm run ios` - Inicia no simulador/dispositivo iOS (apenas macOS)
+- `npm run web` - Inicia no navegador web
+- `npm run lint` - Executa análise de código com ESLint
+- `npm run reset-project` - Reseta o projeto para o estado inicial
+
+
+## Funcionalidades principais
+
+- ✅ Navegação entre telas com React Navigation
+- ✅ Gerenciamento de estado com Redux Toolkit
+- ✅ Armazenamento local com Async Storage
+- ✅ Autenticação segura com Secure Store
+- ✅ Interface de usuário com React Native Paper
+- ✅ Suporte a gestos com React Native Gesture Handler
+- ✅ Animações com React Native Reanimated
+- ✅ Integração com APIs usando Axios
+- ✅ Validação de tipos com TypeScript
+- ✅ Configuração de ESLint para padrões de código
+
+
+## Rotas da aplicação
+
+- `/posts` - Lista todas as publicações (pública)
+- `/posts/create` - Criar nova publicação (protegida - Admin/Professor)
+- `/posts/:id` - Visualizar publicação específica (pública)
+- `/posts/:id/edit` - Editar publicação (protegida - Admin/Professor)
+- `/register` - Cadastro de novo usuário
+- `/login` - Login de usuário
+
+
+## Autenticação
+
+O sistema utiliza Context API para gerenciar o estado de autenticação. Os dados do usuário são armazenados no `localStorage` para persistência entre sessões.
+
+
+### Tipos de usuário
+
+- **0**: Administrador (todas as permissões)
+- **1**: Professor (criar e editar)
+- **2**: Aluno (apenas visualizar)
+
+
+
+
+
